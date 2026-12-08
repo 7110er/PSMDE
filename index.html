@@ -792,7 +792,7 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       <p class="release" id="release">發布狀態載入中</p>
       <div class="status-r"><span class="role-slot" id="roleSlot"></span><p class="release mode" id="deployMode"></p><div class="audit-health" id="auditBar"><span id="auditHealth" role="status" aria-live="polite">稽核紀錄：初始化中</span><span id="auditSignin"></span></div></div>
     </div>
-    <p class="release known-defects" id="knownDefects" role="note">試行期已知限制：W-03（透析未答時禁忌顯示）、W-18（自由文字床號偵測）尚待非施工端線上驗收；自由文字欄勿輸入床號、病歷號、姓名；疑義清單比對之床號只在本頁記憶體，不保存、不上傳。</p>
+    <p class="release known-defects" id="knownDefects" role="note">試行期已知限制：W-03（透析未答時禁忌顯示）、W-18（自由文字床號偵測）尚待非施工端線上驗收；自由文字欄勿輸入床號、病歷號、姓名；疑義清單比對之床號只在本頁記憶體，不保存、不上傳。<strong>劑量結果須人工核算：</strong>規格以「mg/ml＋ml」標示之注射劑與液劑（如 5mg/ml 50ml）每日劑量低估；「1/2支、半支」計算錯誤；未建劑量規則之藥品出現「未列 P0／P1」不代表已核對（第九輪 C-09／C-01／C-10，修正前）。</p>
     <p class="release trial-exclude" id="trialExclude" role="note">試行排除：孕婦、哺乳、重度肝硬化（Child-Pugh C）病人未納入本工具驗證範圍，劑量與交互作用請人工評估（第八輪 E-01）。</p>   <!-- 部署後驗收：原置於收合之試行說明內，工作台預設不可見；移出至常駐列 -->
     <details class="trial-info" id="trialInfo"><summary><span aria-hidden="true" class="i-badge">i</span> 試行說明、啟用規則與稽核設定</summary>
       <p class="release dev-profile" id="profileBanner" role="status" hidden></p>
