@@ -793,10 +793,10 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       <div class="status-r"><span class="role-slot" id="roleSlot"></span><p class="release mode" id="deployMode"></p><div class="audit-health" id="auditBar"><span id="auditHealth" role="status" aria-live="polite">稽核紀錄：初始化中</span><span id="auditSignin"></span></div></div>
     </div>
     <p class="release known-defects" id="knownDefects" role="note">試行期已知限制：W-03（透析未答時禁忌顯示）、W-18（自由文字床號偵測）尚待非施工端線上驗收；自由文字欄勿輸入床號、病歷號、姓名；疑義清單比對之床號只在本頁記憶體，不保存、不上傳。</p>
+    <p class="release trial-exclude" id="trialExclude" role="note">試行排除：孕婦、哺乳、重度肝硬化（Child-Pugh C）病人未納入本工具驗證範圍，劑量與交互作用請人工評估（第八輪 E-01）。</p>   <!-- 部署後驗收：原置於收合之試行說明內，工作台預設不可見；移出至常駐列 -->
     <details class="trial-info" id="trialInfo"><summary><span aria-hidden="true" class="i-badge">i</span> 試行說明、啟用規則與稽核設定</summary>
       <p class="release dev-profile" id="profileBanner" role="status" hidden></p>
       <p class="release trial-scope" id="trialScope">試行範圍載入中</p>
-      <p class="release trial-exclude" id="trialExclude">試行排除：孕婦、哺乳、重度肝硬化（Child-Pugh C）病人未納入本工具驗證範圍，劑量與交互作用請人工評估（第八輪 E-01）。</p>
       <label class="audit-purpose" id="auditPurposeWrap"><input type="checkbox" id="auditPurpose"> 稽核練習（會留紀錄，但不算入臨床統計）</label>
     </details>
   </div>
@@ -9779,12 +9779,15 @@ if (typeof module === 'object' && module.exports) module.exports = PSMDE_RX62;
     bar.appendChild(mk('span', 'hdr-disc-2', '成人用｜病人資料不上傳'));
     var sr = $('statusRow'); if (sr) sr.hidden = true;
     var kd = $('knownDefects'); if (kd && kd.parentNode) kd.parentNode.removeChild(kd);   // 先取出，避免下一行清空頁首時一併移除
+    var te_ = $('trialExclude'); if (te_ && te_.parentNode) te_.parentNode.removeChild(te_);   /* 第八輪 E-01 部署後驗收：試行排除與已知限制同樣常駐可見 */
     inr.textContent = ''; inr.appendChild(row); inr.appendChild(bar); D.body.appendChild(dlg);
     // 舊版步驟條移出頁首（頁首只留一列＋聲明細條）
     var sn = $('stepNav'), st = $('stepStatus'), main = D.querySelector('main');
     if (sn && main) { main.insertBefore(sn, main.firstChild); if (st) main.insertBefore(st, sn.nextSibling); }
     // G401（已簽核）：已知限制與「勿輸入床號、病歷號、姓名」須常駐可見、不收進展開區——置於主畫面最上方（不佔固定頁首高度）
     if (kd && main) { kd.classList.add('kd-top'); main.insertBefore(kd, main.firstChild); }
+    if (te_ && kd) { var tes_ = mk('span', 'trial-exclude-inline', ' ' + te_.textContent.replace(/（第八輪 E-01）。?$/, '。'), { id: 'trialExclude', role: 'note' }); kd.appendChild(tes_); }   /* 併入已知限制列（同一列，不增加版面高度；WB-06） */
+    else if (te_ && main) { te_.classList.add('kd-top'); main.insertBefore(te_, main.firstChild); }
     // 版面切換入口（試用新版工作台／回到舊版）
     var cur = isWb(api), sw = mk('a', 'hdr-switch', cur ? '回到舊版畫面' : '試用新版工作台', { href: (location.pathname || '') + (cur ? '?ui=classic' : '?ui=workbench'), id: 'uiSwitch' });
     tools.insertBefore(sw, ib);
