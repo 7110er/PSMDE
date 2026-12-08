@@ -27,7 +27,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Noto Sans
 a{color:var(--primary)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .skip{position:absolute;left:-999px;top:0;background:var(--surface);padding:8px 12px;z-index:10}
-.skip:focus{left:8px}
+.skip:focus{left:8px;z-index:1000}   /* 第十輪 U-04：聚焦時高於固定頁首（WCAG 2.4.11） */
+#inputs,#main,[id^="wb"]{scroll-margin-top:96px}
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .top-in{max-width:1180px;margin:0 auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
 .brand{font-size:var(--fs-l);font-weight:700;margin:0;letter-spacing:.01em}
@@ -780,6 +781,7 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
 /* 9.9r v3：作答參考 CTP 狀態與 Hb 下降標示（R5-Q1⑤、R5-Q5③） */
 .wb-ctp-st{font-weight:700}
 .wb-hb-drop{font-weight:700;color:var(--p0-strong)}
+
 </style>
 <link rel="preload" href="rules.adef2ada23ae3949.js" as="script">
 </head>
@@ -792,8 +794,9 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       <p class="release" id="release">發布狀態載入中</p>
       <div class="status-r"><span class="role-slot" id="roleSlot"></span><p class="release mode" id="deployMode"></p><div class="audit-health" id="auditBar"><span id="auditHealth" role="status" aria-live="polite">稽核紀錄：初始化中</span><span id="auditSignin"></span></div></div>
     </div>
-    <p class="release known-defects" id="knownDefects" role="note">試行期已知限制：W-03（透析未答時禁忌顯示）、W-18（自由文字床號偵測）尚待非施工端線上驗收；自由文字欄勿輸入床號、病歷號、姓名；疑義清單比對之床號只在本頁記憶體，不保存、不上傳。<strong>劑量結果須人工核算：</strong>規格以「mg/ml＋ml」標示之注射劑與液劑（如 5mg/ml 50ml）每日劑量低估；「1/2支、半支」計算錯誤；未建劑量規則之藥品出現「未列 P0／P1」不代表已核對（第九輪 C-09／C-01／C-10，修正前）。</p>
+    <p class="release known-defects" id="knownDefects" role="note">試行期已知限制：W-03（透析未答時禁忌顯示）、W-18（自由文字床號偵測）尚待非施工端線上驗收；自由文字欄勿輸入床號、病歷號、姓名；疑義清單比對之床號只在本頁記憶體，不保存、不上傳。<strong>劑量結果須人工核算：</strong>第十輪已修正「mg/ml＋ml」注射劑、gm、分數與「半」之劑量計算，未建劑量規則之藥改列「未建劑量規則」；仍未涵蓋：口服液只寫濃度時不推算每次毫升數（列劑量未核）、多數藥品無每日或單次上限規則（結論卡列「醫囑量未比對」或「單次劑量未比對」，請人工核對）。</p>
     <p class="release trial-exclude" id="trialExclude" role="note">試行排除：孕婦、哺乳、重度肝硬化（Child-Pugh C）病人未納入本工具驗證範圍，劑量與交互作用請人工評估（第八輪 E-01）。</p>   <!-- 部署後驗收：原置於收合之試行說明內，工作台預設不可見；移出至常駐列 -->
+    <p class="release classic-only" id="classicNotice" role="note" hidden>舊版畫面已凍結（只修正安全缺陷），預定於試行期結束（2027-01）移除；請改用預設工作台（第十輪 U-05，D-06）。</p>
     <details class="trial-info" id="trialInfo"><summary><span aria-hidden="true" class="i-badge">i</span> 試行說明、啟用規則與稽核設定</summary>
       <p class="release dev-profile" id="profileBanner" role="status" hidden></p>
       <p class="release trial-scope" id="trialScope">試行範圍載入中</p>
@@ -906,6 +909,11 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
           </details>
           <details class="browse" id="batchImport" data-optional="alt">
             <summary>病房批次：匯入整批快照檔，產生病房總覽（不顯示床號）</summary>
+            <ol class="why batch-steps" id="batchSteps" aria-label="病房總覽使用步驟">   <!-- 第十輪 U-06：空狀態三步說明 -->
+              <li>在 HIS 病房清單頁執行擷取書籤，選「整病房」。</li>
+              <li>瀏覽器會下載整病房資料檔（只在這台電腦，不上傳）。</li>
+              <li>在下方選擇該檔案；總覽只顯示案例碼與待處理件數，不顯示床號與姓名。</li>
+            </ol>
             <div class="field">
               <label for="batchFile">選擇整病房資料檔（擷取工具「整病房」下載的檔案，可一次選多個）</label>
               <input type="file" id="batchFile" accept="application/json,.json" multiple>
@@ -3811,7 +3819,7 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       var mc = pc.meds[k], r = evaluateRrtInvariant(data, session, mc, opts);   // 9.9h X-01：看板與逐藥同源
       rows.push({ order: i, drug_id: mc.drug_id, name: r.drug ? r.drug.name : mc.drug_id, regimen_status: (mc.regimen && mc.regimen.status) || null, state: r.state, label: (r.verdict && r.verdict.override) ? r.verdict.headline : (r.no_tier_rule && r.state === 'INSUFFICIENT_EVIDENCE' ? '標準劑量卡：本工具不評估肝腎分段' : r.stateLabel), reason: r.reason || '', tier: boardTier(r), no_tier: !!r.no_tier_rule,
         underlying: r.underlying || null, underlying_label: r.underlying && STATE[r.underlying] ? STATE[r.underlying].label : null, required_codes: (r.need || []).filter(function (n) { return n.required; }).map(function (n) { return { code: n.code, label: n.label || n.code }; }),   // 6.7 RB-2／RB-5：底層判定（規則庫信心閘門前）與必要輸入代碼（解鎖分析）
-        blocked: ((r.gates && r.gates.blocked) || []).map(function (g) { return g.gate_id; }), warnings: (r.warnings || []).length, need: (r.need || []).filter(function (n) { return n.required; }).length, _v: r.verdict, rrt_by_modality: r.rrt_by_modality || null, rrt_invariant: r.rrt_invariant || null });
+        blocked: ((r.gates && r.gates.blocked) || []).map(function (g) { return g.gate_id; }), warnings: (r.warnings || []).length, need: (r.need || []).filter(function (n) { return n.required; }).length, _v: r.verdict, rrt_by_modality: r.rrt_by_modality || null, rrt_invariant: r.rrt_invariant || null, dose_rule_count: (findDrug(data, mc.drug_id) || {}).rules ? findDrug(data, mc.drug_id).rules.length : 0 });   // 第十輪 G0-1：逐藥劑量規則數（0＝未建）
     });
     var critical = boardCritical(rows, opts && opts.ats);   // U55（U01-P0-4，PHY-042）：跨藥高風險 → 危急；危急存在時同病人其他藥不顯示為「參考」（綠色）
     if (critical.length) rows.forEach(function (x) { if (x.tier === 3) { x.tier = 2; x.lifted_by_critical = true; } });
@@ -3848,19 +3856,46 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
   /** 8.0 U-1 頻次等價類：Qn H → 24/n 次/日、Qn D → 1/n 次/日（n 為正整數）；QAM／QPM＝每日一次。表列者照表（QOD、QW 等） */
   function perDayOf(f0) { var f = String(f0 || '').toUpperCase(); if (FREQ_PER_DAY[f] !== undefined) return FREQ_PER_DAY[f]; if (f === 'QAM' || f === 'QPM') return 1;
     var h = /^Q(\d+)H$/.exec(f); if (h && Number(h[1]) > 0 && Number(h[1]) <= 168) return 24 / Number(h[1]); var d = /^Q(\d+)D$/.exec(f); if (d && Number(d[1]) > 0 && Number(d[1]) <= 30) return 1 / Number(d[1]); return null; }
+  /** 第十輪 G0-2：品項規格字串 → 每支（容器）含量 mg；「X mg/ml Y ml」→ X×Y；「X mg/Y ml」→ X；只寫濃度、非質量單位、複方 → null */
+  function specPerContainerMg(spec) {
+    var t = String(spec || ''), U = { mg: 1, g: 1000, gm: 1000, mcg: 0.001, ug: 0.001, 'μg': 0.001 };
+    var cr = /(\d+(?:\.\d+)?)\s*(mg|mcg|μg|ug|gm|g)\s*\/\s*(?:(\d+(?:\.\d+)?)\s*)?ml\b/i.exec(t); if (!cr) return null;
+    if (/\d\s*(mg|mcg|μg|ug|gm|g)\b/i.test(t.slice(0, cr.index))) return null;   // 複方（濃度前另有成分含量）不推
+    var u = U[cr[2].toLowerCase()], vm = /(\d+(?:\.\d+)?)\s*ml\b/i.exec(t.slice(cr.index + cr[0].length));
+    if (vm) return Math.round(Number(cr[1]) * u / (cr[3] ? Number(cr[3]) : 1) * Number(vm[1]) * 1e6) / 1e6;
+    if (cr[3]) return Math.round(Number(cr[1]) * u * 1e6) / 1e6;
+    return null;
+  }
   function lineAttrs(line) {
-    var t = String(line || ''), m = t.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|μg|ug|g|ml|iu|units?|u)\b/i), f = t.match(/\b(QD|BID|TID|QID|QOD|QW|QN|HS|STAT|ST|ONCE|QAM|QPM|Q\d+H|Q\d+D)(?:RS?)?(?:AC|PC|HS|PRN|ST|ACPRN|PCPRN|HSPRN)?\b/i);   /* 8.0 U-1：Q12HR／Q8HRS（HR 後綴）、QAM／QPM 納入 */   /* 7.4 N-220：ONCE 視同單次（STAT） */   // 6.6 N-54：HIS 頻次黏接後綴（Q8HPRN、QDHS、TIDPC）
+    var t = String(line || ''), m = t.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|μg|ug|gm|g|ml|iu|units?|u)\b/i), f = t.match(/\b(QD|BID|TID|QID|QOD|QW|QN|HS|STAT|ST|ONCE|QAM|QPM|Q\d+H|Q\d+D)(?:RS?)?(?:AC|PC|HS|PRN|ST|ACPRN|PCPRN|HSPRN)?\b/i);   /* 8.0 U-1：Q12HR／Q8HRS（HR 後綴）、QAM／QPM 納入 */   /* 7.4 N-220：ONCE 視同單次（STAT） */   // 6.6 N-54：HIS 頻次黏接後綴（Q8HPRN、QDHS、TIDPC）
     var mu = t.match(/(\d+(?:\.\d+)?)\s*(?:#|tabs?|caps?|vials?|amps?|puffs?|bottles?|粒|支|瓶|包|顆|片|錠|袋)(?:CC)?\b/i) || t.match(/(\d+(?:\.\d+)?)\s*(?:粒|支|瓶|包|顆|片|錠|袋)/) || t.match(/(\d+(?:\.\d+)?)#/);
     var td = RT_TD.test(' ' + t), po = RT_PO.test(' ' + t), inj = RT_INJ.test(' ' + t) && !(td && !/(?:^|[\s,;/(（])(?:IV|IVD|IVF|IVP|IM|SC|SQ)(?=$|[\s,;/)）.\d])/i.test(' ' + t)), inh = /\b(inh|inhal|inhaler|inhalation|puff|neb|nebul)\b/i.test(t), top = /\b(eye|oph|ophthalmic|otic|nasal|topical|cream|oint|gel|patch|supp)\b/i.test(t);
     var route = td && !po && !inj ? 'TOPICAL' : (po && !inj ? 'PO' : inj && !po ? 'INJ' : (inh && !po && !inj ? 'INH' : (top && !po && !inj ? 'TOPICAL' : null)));
     var rd = (' ' + t).match(RT_DETAIL), routeDetail = rd ? rd[1].toUpperCase().replace(/^SQ$/, 'SC') : null;   // 6.8 N-70／N-96：原始途徑詞元（IV／SC／TD…）供處方層級區分 PN 袋內與皮下
-    var st = m ? Number(m[1]) : null, su = m ? m[2].toLowerCase().replace(/^ug$|^μg$/, 'mcg').replace(/^units?$|^u$/, 'unit') : null;
-    /* 9.9n V-2：注射劑「濃度＋容量」寫法（X mg/ml Y ml）且醫令量單位為支／瓶／amp／vial → 每支含量＝X×Y（原取第一個 N mg 致少算）。口服液劑維持原 fail-closed（不推每次毫升數） */
-    var cv = t.match(/(\d+(?:\.\d+)?)\s*(mg|mcg|μg|ug|g)\s*\/\s*ml\s+(\d+(?:\.\d+)?)\s*ml\b/i), contUnit = /(\d+(?:\.\d+)?)\s*(?:vials?|amps?|bottles?|支|瓶)/i.test(t);
-    if (cv && contUnit && route === 'INJ') { var cx = Number(cv[1]), cy = Number(cv[3]), cu = cv[2].toLowerCase().replace(/^ug$|^μg$/, 'mcg'); st = Math.round(cx * cy * 1e6) / 1e6; su = cu; m = m || [];
-      var concNote = cv[1] + ' ' + cu + '/ml×' + cv[3] + ' ml＝每支 ' + st + ' ' + cu; }
+    var st = m ? Number(m[1]) : null, su = m ? m[2].toLowerCase().replace(/^ug$|^μg$/, 'mcg').replace(/^gm$/, 'g').replace(/^units?$|^u$/, 'unit') : null;
+    /* 9.9n V-2 → 第十輪 G0-2（PAR-03）：濃度寫法（X mg/ml、X mg/Y ml）一律不得把濃度當每單位含量。
+     *  ① 注射劑＋容器單位（支／瓶／vial／amp／bottle／#）＋其後容量 → 每支＝每 ml 含量×容量；
+     *  ② 其後有兩個以上 ml 數 → 第二個為每次毫升數（每次＝每 ml 含量×每次 ml，倍數＝1）；
+     *  ③ 其餘（口服液僅寫瓶容量、無容量、單一 ml 無法區分容量或每次量）→ strength_mg＝null（fail-closed，劑量未核），不推每次毫升數。 */
+    var concNote = null, concUnres = false, doseBasis = null, mlMult = null;
+    var cr = /(\d+(?:\.\d+)?)\s*(mg|mcg|μg|ug|gm|g)\s*\/\s*(?:(\d+(?:\.\d+)?)\s*)?ml\b/i.exec(t);
+    if (cr) {
+      var cu = cr[2].toLowerCase().replace(/^ug$|^μg$/, 'mcg').replace(/^gm$/, 'g'), perMl = Number(cr[1]) / (cr[3] ? Number(cr[3]) : 1);
+      var rest = t.slice(cr.index + cr[0].length), vols = [], vm, vre = /(\d+(?:\.\d+)?)\s*ml\b/gi; while ((vm = vre.exec(rest))) vols.push(Number(vm[1]));
+      var contUnit = /(\d+(?:\.\d+)?)\s*(?:#|vials?|amps?|bottles?|支|瓶)|半\s*(?:支|瓶)|#/i.test(rest);
+      var rnd = function (x) { return Math.round(x * 1e6) / 1e6; };
+      if (/\d\s*(mg|mcg|μg|ug|gm|g)\b/i.test(t.slice(0, cr.index))) { st = null; su = null; m = null; concUnres = true; concNote = '複方濃度規格 ' + cr[0].replace(/\s+/g, ' ') + '：每次各成分量不明，劑量未核'; }
+      else if (route === 'INJ' && contUnit && vols.length >= 1) { st = rnd(perMl * vols[0]); su = cu; m = m || []; doseBasis = 'CONC_X_VOL'; concNote = cr[0].replace(/\s+/g, ' ') + '×' + vols[0] + ' ml＝每支 ' + st + ' ' + cu; }
+      else if (route === 'INJ' && contUnit && !vols.length && cr[3]) { st = Number(cr[1]); su = cu; m = m || []; doseBasis = 'CONC_PER_CONTAINER'; concNote = cr[0].replace(/\s+/g, ' ') + '＝每支 ' + st + ' ' + cu + '（每支容量依規格寫法 ' + cr[3] + ' ml）'; }
+      else if (vols.length >= 2) { st = rnd(perMl * vols[1]); su = cu; m = m || []; doseBasis = 'ML_DOSE'; mlMult = 1; concNote = cr[0].replace(/\s+/g, ' ') + '×每次 ' + vols[1] + ' ml＝每次 ' + st + ' ' + cu; }
+      else { st = null; su = null; m = null; concUnres = true; concNote = '濃度規格 ' + cr[0].replace(/\s+/g, ' ') + '：每次毫升數不明，劑量未核（不以濃度當每單位含量）'; }
+    }
+    /* 第十輪 G0-2：倍數之分數（1/2支、2/3粒）與「半支／半粒」；原 regex 將 1/2支 讀成 2 */
+    var UT = '(?:#|tabs?|caps?|vials?|amps?|puffs?|bottles?|粒|支|瓶|包|顆|片|錠|袋)';
+    var fr = new RegExp('(?:^|[^\\d.\\/])(\\d+)\\s*\\/\\s*(\\d+)\\s*' + UT, 'i').exec(t), half = /半\s*(?:#|粒|支|瓶|包|顆|片|錠|袋)/.test(t);
+    var mult = mlMult != null ? mlMult : (fr && Number(fr[2]) > 0 && Number(fr[1]) > 0 ? Number(fr[1]) / Number(fr[2]) : (half ? 0.5 : (mu ? Number(mu[1]) : 1)));
     var ct = /(磨粉|研磨|磨碎|管灌|鼻胃管|胃造口|空腸造口|crush)/i.test(t) || /(?:^|[^A-Za-z])(NG|NGT|NJ|PEG|OGT)(?![A-Za-z])/.test(t);   // 7.8 M-FORM：醫令文字之磨粉／管灌字樣（只讀字樣，不推論劑型）
-    return { crush_tube: ct, conc_note: typeof concNote === 'string' ? concNote : null, strength: m ? st + ' ' + su : null, strength_mg: su === 'mg' ? st : (su === 'g' ? st * 1000 : (su === 'mcg' ? st / 1000 : null)), route: route, route_detail: routeDetail, freq: f ? f[1].toUpperCase() : null, per_day: f ? perDayOf(f[1]) : null, prn: /PRN\b/i.test(t), mult: mu ? Number(mu[1]) : 1 };
+    return { crush_tube: ct, conc_note: concNote, conc_unresolved: concUnres, dose_basis: doseBasis, strength: (m && st != null) ? st + ' ' + su : null, strength_mg: su === 'mg' ? st : (su === 'g' ? st * 1000 : (su === 'mcg' ? st / 1000 : null)), route: route, route_detail: routeDetail, freq: f ? f[1].toUpperCase() : null, per_day: f ? perDayOf(f[1]) : null, prn: /PRN\b/i.test(t), mult: mult };
   }
   /** 藥品之途徑：以品項 route 欄位為準（INJ/IV/IM/SC → INJ；PO → PO；混合 → null）；無品項欄位時退回名稱規則 */
   function drugRoute(d) {
@@ -3973,7 +4008,7 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       // 7.4 N-226：自備藥行「學名 (商品名 含量)」——先以學名比對；學名無完全相符時，再以括號內商品名比對（不併列）
       var parenName = paren ? String(paren).split(/\s*\d/)[0].replace(/[\s,;]+$/, '').trim() : '';
       if (CL.self && !exact.length && !reg.length && parenName.length >= 3 && /^[A-Za-z]/.test(parenName) && qs.indexOf(parenName) < 0) { qs.push(parenName); runQ(parenName); }
-      var at = at0, out = { line: orig, clean: CL.changed ? raw : null, his_prefix: CL.prefixes.length ? CL.prefixes : null, periop: !!CL.periop, chemo_prefix: !!CL.chemo, text: line, queries: qs, status: 'NOT_FOUND', drug_id: null, candidates: [], strength: at.strength, strength_mg: at.strength_mg, mult: at.mult, route: at.route, route_detail: at.route_detail, freq: at.freq, per_day: at.per_day, prn: at.prn, crush_tube: !!at.crush_tube, start_date: sd.date, self_supplied: selfSupplied, self_name: selfName, route_note: null, ledger: null };
+      var at = at0, out = { line: orig, clean: CL.changed ? raw : null, his_prefix: CL.prefixes.length ? CL.prefixes : null, periop: !!CL.periop, chemo_prefix: !!CL.chemo, text: line, queries: qs, status: 'NOT_FOUND', drug_id: null, candidates: [], strength: at.strength, strength_mg: at.strength_mg, mult: at.mult, conc_note: at.conc_note, conc_unresolved: !!at.conc_unresolved, dose_basis: at.dose_basis || null, route: at.route, route_detail: at.route_detail, freq: at.freq, per_day: at.per_day, prn: at.prn, crush_tube: !!at.crush_tube, start_date: sd.date, self_supplied: selfSupplied, self_name: selfName, route_note: null, ledger: null };
       // 6.9 RC-E：首詞元完整相等於院內品項帳代碼 → 該列為準；其他查詢（如「首個數字前之字串」把 .ALBU4 截成 .ALBU）之代碼相符一律不採用
       //（主檔掃描實測：.ALBU4 Plasbumin-25 人血清白蛋白，未寫途徑時被代碼片段 ALBU 判為 salbutamol 唯一相符）
       if (firstLed) { exact = exact.filter(function (x) { return !((x.match === 'EXACT_CODE' || x.match === 'CODE_PREFIX') && x.query !== first); }); autos = autos.filter(function (a) { return exact.some(function (x) { return x.drug_id === a; }); });
@@ -4053,6 +4088,9 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       if (out.status === 'MATCHED') {
         if (!out.ledger && exact[0].via && exact[0].via.kind === 'product') { var d0 = byIdP[out.drug_id], p0 = (d0.products || []).filter(function (p) { return p.product_id === exact[0].via.product_id; })[0]; if (p0) { out.ledger = { code: p0.code || '', brand: String(p0.display || '').split('｜')[0], ingredient_spec: String(p0.display || '').split('｜').slice(1).join('｜'), atc: d0.atc || '', route: p0.route || null, eval_scope: 'EVALUATE', eval_note: '' };
           if (!out.ledger.ingredient_spec && p0.code) { var lr0 = (ledger || []).filter(function (r) { return String(r.code || '').split(/[;；]/).map(function (c) { return c.trim(); }).indexOf(String(p0.code).trim()) >= 0; })[0]; if (lr0) { out.ledger.ingredient_spec = lr0.ingredient_spec || ''; if (!out.ledger.atc) out.ledger.atc = lr0.atc || ''; } } } }   // 6.7 RB-1：品項經處方集比對時，含量字串由院內品項帳補齊（複方成分累計用）
+        // 第十輪 G0-2（C-03）：醫令行只寫濃度（X mg/ml，無容量）之注射劑＋容器單位 → 每支含量取自所命中院內品項規格（X mg/ml Y ml 或 X mg/Y ml），標 FROM_PRODUCT_SPEC；品項規格亦無容量者維持 null（劑量未核）
+        if (at.conc_unresolved && at.route === 'INJ' && out.ledger && /(\d+(?:\.\d+)?)\s*(?:#|vials?|amps?|bottles?|支|瓶)|半\s*(?:支|瓶)/i.test(line)) { var psm = specPerContainerMg(out.ledger.ingredient_spec);
+          if (psm != null) { out.strength_mg = psm; out.strength = psm + ' mg'; out.conc_unresolved = false; out.dose_basis = 'FROM_PRODUCT_SPEC'; out.conc_note = '每支含量取自院內品項規格「' + String(out.ledger.ingredient_spec || '').trim() + '」＝' + psm + ' mg（醫令行未寫容量）'; } }
         // 7.3 N-207：途徑合理性——皮下專用胰島素（中效、預混、長效：ATC A10AC／A10AD／A10AE）醫令途徑為 IV → 不唯一相符，改「需選擇」並警示（7.2：Ryzodeg IV 判唯一相符而無警示）
         var dAt = String((byIdP[out.drug_id] || {}).atc || (out.ledger && out.ledger.atc) || '');
         if (at.route_detail === 'IV' && /^A10A[CDE]/.test(dAt)) { out.route_note = '品項限皮下注射（SC），醫令途徑 IV 不合理：請確認途徑與品項'; out.status = 'CANDIDATES'; out.candidates = [{ drug_id: out.drug_id, name: (byIdP[out.drug_id] || {}).name || out.drug_id, match: 'ROUTE_IMPLAUSIBLE', query: line, via: out.ledger ? { kind: 'ledger', code: out.ledger.code, brand: out.ledger.brand, ingredient_spec: out.ledger.ingredient_spec, atc: out.ledger.atc, route: out.ledger.route } : null }]; out.drug_id = null; return out; }
@@ -4137,10 +4175,10 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
       if (isStat) o.stat_lines++; else if (r.prn) o.prn_lines++; else o.scheduled_lines++;
       if (isCont) o.continuous_lines = (o.continuous_lines || 0) + 1;
       o.line_items.push({ periop: !!r.periop, freq: r.freq || null, route: r.route || null, route_detail: r.route_detail || null, prn: !!r.prn, stat: isStat, continuous: isCont, self_supplied: !!r.self_supplied, strength_mg: isNum(r.strength_mg) ? r.strength_mg : null, mult: r.mult || 1, per_day: isNum(r.per_day) ? r.per_day : null, freq: r.freq || null, status: r.status,
-        code: r.ledger ? r.ledger.code : null, text: String(r.line || r.text || '').slice(0, 200), ingredient_spec: r.ledger ? r.ledger.ingredient_spec : null, start_date: r.start_date || null, form: r.form || '', crush_tube: !!r.crush_tube });   // 6.7：品項含量字串（複方成分累計用）與醫囑起始日（療程類規則用）
+        code: r.ledger ? r.ledger.code : null, text: String(r.line || r.text || '').slice(0, 200), ingredient_spec: r.ledger ? r.ledger.ingredient_spec : null, start_date: r.start_date || null, form: r.form || '', crush_tube: !!r.crush_tube, conc_unresolved: !!r.conc_unresolved, dose_basis: r.dose_basis || null, conc_note: r.conc_note || null });   // 6.7：品項含量字串（複方成分累計用）與醫囑起始日（療程類規則用）
       if (r.start_date && !o.start_date) o.start_date = r.start_date;
       if (isStat) return;
-      if (r.status === 'DUPLICATE') return;
+      if (r.status === 'DUPLICATE') o.dup_summed = true;   // 第十輪 C-05（D-09）：完全相同之重複醫令於確認前以加總計（原：略過不計）
       if (!isNum(r.strength_mg) || !isNum(r.per_day)) { o.incomplete = true; return; }
       var amt = r.strength_mg * (r.mult || 1) * r.per_day;
       if (r.prn) o.prn_max_mg += amt; else o.scheduled_mg += amt;
@@ -4157,7 +4195,7 @@ html.wb #rxPanel li.wb-card:not(.wb-open) > .field.judge{display:none}
     observationHistory: observationHistory, recordHistoricalObservation: recordHistoricalObservation, restartTasks: restartTasks, startEpisode: startEpisode, addClinicalEvent: addClinicalEvent, problemThreads: problemThreads, fidelityOf: fidelityOf, FID_RANK: FID_RANK, RESTART_CRITERIA: RESTART_CRITERIA,
     governSite: governSite, ruleFingerprint: ruleFingerprint, sourceFingerprint: sourceFingerprint, resolveActivation: resolveActivation, resolvePack: resolvePack, packHash: packHash, bsaPolicy: bsaPolicy, BSA_FORMULAS: BSA_FORMULAS, mergeSite: mergeSite, drugList: drugList, hashOf: hashOf,
     productFromRow: productFromRow, regMedsFromRows: regMedsFromRows, unresolvedCount: unresolvedCount, rrtContradiction: rrtContradiction, RRT_CONTRA_LABEL: RRT_CONTRA_LABEL, cleanHisLine: cleanHisLine, HIS_PREFIX: HIS_PREFIX, medicationTruth: medicationTruth, removeMedicationContext: removeMedicationContext, setRegimenStatus: setRegimenStatus, REGIMEN_STATUS: REGIMEN_STATUS, undoRemoveMedicationContext: undoRemoveMedicationContext, searchDrugs: searchDrugs, parseMedList: parseMedList, medListDaily: medListDaily, lineStartDate: lineStartDate, actionBoard: actionBoard, boardCritical: boardCritical, BOARD_CRITICAL_LABEL: BOARD_CRITICAL_LABEL, buildVerdict: buildVerdict, applyFormulary: applyFormulary,
-    _internal: { lineAttrs: lineAttrs, drugRoute: drugRoute, routeClass: routeClass, egfrLabUsable: egfrLabUsable, tdmDdi: tdmDdi, boardTier: boardTier, ageTruth: ageTruth, patientView: patientView, ckdEpi2021: ckdEpi2021, cockcroftGault: cockcroftGault, ibwOf: ibwOf, bsaOf: bsaOf, renalValues: renalValues, weightCandidates: weightCandidates, crrtCanonical: crrtCanonical,
+    _internal: { specPerContainerMg: specPerContainerMg, lineAttrs: lineAttrs, drugRoute: drugRoute, routeClass: routeClass, egfrLabUsable: egfrLabUsable, tdmDdi: tdmDdi, boardTier: boardTier, ageTruth: ageTruth, patientView: patientView, ckdEpi2021: ckdEpi2021, cockcroftGault: cockcroftGault, ibwOf: ibwOf, bsaOf: bsaOf, renalValues: renalValues, weightCandidates: weightCandidates, crrtCanonical: crrtCanonical,
       runtimeSourceIssues: runtimeSourceIssues, evalNode: evalNode, inRange: inRange, inGap: inGap, convert: convert, resolveProfile: resolveProfile, evidenceGate: evidenceGate, labLogic: labLogic, restartPhase: restartPhase, labPlan: labPlan, pgxPlan: pgxPlan, deriveAnswers: deriveAnswers, answersAll: answersAll, astContains: astContains, tdmAnalysis: tdmAnalysis, tdmBayes: tdmBayes, regimenStructures: regimenStructures, astInterpret: astInterpret, fdcFeasibility: fdcFeasibility, fdcReq: fdcReq, dosingWeight: dosingWeight, tdmActionState: tdmActionState, twoCmtMacro: twoCmtMacro, concInfusions: concInfusions, concSS: concSS, nelderMead: nelderMead, fmt: fmt, round: round, timingText: timingText }
   };
 });
@@ -9019,11 +9057,11 @@ var PSMDE_RX62 = (function () {
       if (n3 >= R3.min_agents && !(gg && gg.age_h !== null && gg.age_h <= R3.window_h)) { var p0 = isNum(age) && age >= R3.p0_age_ge && g3.some(function (it) { return SU(it) || INS(it); });
         push(v73Card(opts, R3, p0 ? 'P0' : 'P1', 'GLUCOSE_MONITOR_GAP', g3, '降血糖成分 ' + n3 + ' 種（' + names(g3) + '）且 ' + R3.window_h + ' 小時內無血糖值' + (p0 ? '；≥' + R3.p0_age_ge + ' 歲且含 sulfonylurea／胰島素' : ''), '請本日測 POC 血糖並依結果檢視降血糖藥', {})); } }
     // N-190：同品項（同藥、同途徑）≥2 筆排程醫令；同成分 IV＋PO → P1「重複開立」
-    var R4 = rules.same_product_multi_order; if (R4) its.forEach(function (it) { if (it.kind !== 'DRUG' || !it.daily || !it.daily.line_items) return; var li = it.daily.line_items.filter(function (l) { return !l.prn && !l.stat && l.status !== 'DUPLICATE'; });
+    var R4 = rules.same_product_multi_order; if (R4) its.forEach(function (it) { if (it.kind !== 'DRUG' || !it.daily || !it.daily.line_items) return; var li = it.daily.line_items.filter(function (l) { return !l.prn && !l.stat; }), nDupL = li.filter(function (l) { return l.status === 'DUPLICATE'; }).length;   // 第十輪 C-05（D-09）：完全相同之重複醫令亦計（原排除）
       var byR = {}; li.forEach(function (l) { var k = String(l.route || '') + '|' + String(l.code || ''); byR[k] = (byR[k] || 0) + 1; }); var dupK = Object.keys(byR).filter(function (k) { return byR[k] >= 2; }); var rts = uniq(li.map(function (l) { return l.route; }).filter(Boolean));
       var MR = R4.multi_route_exempt_v99, mr = !dupK.length && MR && idIn(MR.drug_ids || [], it.id);   // 9.9 N3（S-112 待簽；預設關閉）：常規跨途徑用藥（如 acetylcysteine 祛痰／解毒、止吐 PO＋IV）不列「注射＋口服同時排程」
       if (mr && MR.enabled === true) return; if (mr && rts.indexOf('INJ') >= 0 && rts.indexOf('PO') >= 0) pendOff(opts, it.name.split('｜')[0] + '：注射＋口服同時排程不列（常規跨途徑）', [it], '院內未啟用（待簽 ' + MR.signoff_id + '）', 'MULTI_ROUTE_EXEMPT', 'INFO', MR.signoff_id);
-      if (dupK.length || (rts.indexOf('INJ') >= 0 && rts.indexOf('PO') >= 0)) push(v73Card(opts, R4, 'P1', 'SAME_PRODUCT_MULTI_ORDER', [it], it.name.split('｜')[0] + '：' + (dupK.length ? '同品項排程醫令 ' + li.length + ' 筆' : '注射＋口服同時排程'), '請確認是否重複開立', {})); });
+      if (dupK.length || (rts.indexOf('INJ') >= 0 && rts.indexOf('PO') >= 0)) push(v73Card(opts, R4, 'P1', 'SAME_PRODUCT_MULTI_ORDER', [it], it.name.split('｜')[0] + '：' + (dupK.length ? '同品項排程醫令 ' + li.length + ' 筆' + (nDupL ? '（其中 ' + nDupL + ' 筆與他筆完全相同；每日量以加總計）' : '') : '注射＋口服同時排程'), nDupL ? '請確認是否兩筆皆執行；若為重複貼上，請刪除多餘醫令後重新比對' : '請確認是否重複開立', {})); });
     // N-192：SGLT2 抑制劑（含複方）＋急性病況（腹瀉、嘔吐、進食不良、急性感染；人工旗標）→ P1 暫停至恢復進食與體液
     var R5 = rules.sglt2_sick_day; if (R5 && fl[R5.flag] === true) { var sg = its.filter(function (it) { return atcHas(it, ['A10BK']) || ingredientsOf(it).some(function (k) { return /GLIFLOZIN/.test(k); }); });
       if (sg.length) push(v73Card(opts, R5, 'P1', 'SGLT2_SICK_DAY', sg, 'SGLT2 抑制劑（' + names(sg) + '）且急性病況旗標（腹瀉／嘔吐／進食不良／急性感染）：酮酸中毒與脫水風險', '請主治醫師考慮暫停至恢復進食與體液', {})); }
@@ -9271,6 +9309,21 @@ var PSMDE_RX62 = (function () {
     if (!R.enabled) { pendOff(opts, text, drugs, '院內未啟用（待簽 ' + (R.signoff_id || '') + '）', kind, lv, R.signoff_id); return null; }
     return mk(R, lv, kind, drugs, text + signTag(R), action, lv === 'P0' ? '主治醫師' : '主治醫師（臨床藥師提示）', TIMING[lv], extra);
   }
+  /** 第十輪 G2-2（D-18 提案門檻）：每一醫令行每次數量異常 → P1「劑量數量異常：請核對」（不稱超量、不判停）。門檻取自 rules.unit_count_guard；未啟用（待簽）時列未啟用提醒。
+   *  劑型類別只讀醫令行文字與途徑：貼片（TD／patch／貼）、注射（INJ，排除大量輸液與持續輸注）、口服固體（PO，排除 ml／液劑／粉劑）。 */
+  function unitCountGuard(rules, its, opts) {
+    var R = rules.unit_count_guard, out = []; if (!R) return out;
+    var LIQ = /(\d\s*ml\b|\bml\b|syr|syrup|susp|suspension|sol'?n|solution|elixir|drops?\b|糖漿|懸液|液|powder|granule|sachet|散|粉)/i;
+    its.forEach(function (it) { if (it.kind !== 'DRUG') return;
+      lineItems(it).forEach(function (li) { if (li.periop) return; var t = String(li.text || ''), m = Number(li.mult) || 1, cls = null, lim = null;
+        if (/patch|貼片|貼布|transdermal/i.test(t) || li.route_detail === 'TD') { cls = '貼片'; lim = R.patch_max; }
+        else if (li.route === 'INJ' || (!li.route && /\binj|injection|infusion|\bvials?\b|\bamps?\b|針劑|注射/i.test(t))) { /* 醫令行無途徑詞元時以劑型字樣判讀 */ if (li.continuous || /\d\s*m[lL]\s*\/\s*h(?:r)?\b/.test(t)) return; cls = '注射（支／瓶）'; lim = R.inj_container_max; }
+        else if (li.route === 'PO') { if (LIQ.test(t)) return; cls = '口服固體'; lim = R.po_solid_max; }
+        if (cls === null || !isNum(lim) || !(m > lim)) return;
+        var c = v74Card(opts, R, R.level || 'P1', 'UNIT_COUNT_IMPLAUSIBLE', [it], '劑量數量異常：「' + String(it.name || it.id).split('｜')[0] + '」醫令每次 ' + m + ' 單位（' + cls + '每次 >' + lim + ' 單位）：請核對含量、單位或數量是否誤植', '請開立醫師核對醫令之含量、單位與每次數量；本工具不判停、不稱超量', { line: t.slice(0, 120), mult: m, form_class: cls });
+        if (c) out.push(c); }); });
+    return out;
+  }
   /** 6.8 N-99：apixaban 減量條件符合數（不需選擇適應症即顯示；適用於 AF 適應症之減量條件）——年齡 ≥80、體重 ≤60 kg、SCr ≥1.5 mg/dL 三項中 ≥2 項 */
   function apixabanCriteria(rules, pc, its, opts) {
     var R = rules.doac_dose_criteria, out = []; if (!R || !R.enabled) return out;
@@ -9291,7 +9344,7 @@ var PSMDE_RX62 = (function () {
   /** 6.8 N-94：同一事實只顯示一次——同一組藥（藥品集合相同）被多規則命中合併為一卡（列出各規則）；AKI 依藥類多列合併一列；
    *  GMR PIM 整併列（P2）移至全人照護頁（care_only）。findings 保留全部（稽核與測試用），看板改讀 cards。 */
   var KIND_LABEL = { OAC_ANTIPLATELET: '口服抗凝劑＋抗血小板', ANTITHROMBOTIC_TRIPLE: '三重抗栓', RENAL_DOSE_LIMIT: '腎功能每日上限（數值比較）', INGREDIENT_TOTAL: '跨品項成分每日總量', SAME_DRUG_FORMS: '同藥不同釋放劑型', DOAC_DOSE_HIGH: 'DOAC 劑量高於減量條件', DUP_SAME_INGREDIENT: '同成分重複', DUP_CLASS: '同類重複', DUP_TARGET: '同標的高警訊藥重複', DUP_SAME_MECHANISM: '同機轉重複', GMR_DDI: 'Beers Table 5 交互作用', QT_COMBO: 'QT 延長藥併用', NSAID_COMBO: 'NSAID 組合', SU_RENAL_ELDERLY: '高齡／腎功能 sulfonylurea', AKI_NEPHRO: '腎功能惡化中＋腎毒性藥', CNS_ACTIVE_3: '≥3 種 CNS 作用藥', OPIOID_AGONIST_ANTAGONIST: '混合致效／拮抗 opioid', DEMENTIA_ANTIPSYCHOTIC: '失智＋抗精神病藥', DEMENTIA_BZRA: '失智＋BZRA', MYELOTOXIC_CYTOPENIA: '骨髓抑制藥＋血球下降', BLEED_LOW_PLT: '血小板低＋抗栓／BTK 抑制劑', MAX_DAILY: '每日上限', MAX_DAILY_RENAL: '腎功能每日上限', GMR_RENAL_ADJUST: 'Beers 腎功能調整', ACETAMINOPHEN_CUMULATIVE: 'acetaminophen 累計', ANTITHROMBOTIC_BLEED_SIGNAL: '抗栓＋出血訊號', ACHEI_ANTICHOLINERGIC: 'AChEI＋抗膽鹼', PD_D2: 'PD＋D2 拮抗', HYPNOTIC_TIMING: '安眠藥給藥時間', STEROID_PJP: '類固醇 PJP', VASOPRESSOR_ANTIHYPERTENSIVE: '升壓藥＋降壓藥', GLYCEMIC_OVERTREATMENT: '血糖過度治療', GLYCEMIC_HYPO_RISK: '低血糖風險', HZ_CRIT_DRUG: '危急值×相關藥（切點待簽）', HZ_CRIT_NO_CORRECTION: '危急值未見對應處置醫令（切點待簽）', HZ_HYPO_EVENT: '低血糖事件＋降糖藥（切點待簽）', HZ_HYPERGLY_NO_BASAL: '持續高血糖未見排程胰島素（切點待簽）', HZ_RESCUE_SIGNAL: '解救藥訊號（切點待簽）', HZ_HYPOTENSION_DRUG: '低血壓＋降壓藥（切點待簽）', HZ_BRADY_DRUG: '心搏過慢＋降心率藥（切點待簽）', HZ_FLUID_NA: '輸液張力×血鈉（切點待簽）', HZ_MONITOR_GAP: '監測缺口（影子）' };
-  function kindLabel(k) { return KIND_LABEL[k] || (/^DUP_MECH_/.test(k) ? '同機轉重複' : k); }
+  function kindLabel(k) { return KIND_LABEL[k] || (/^DUP_MECH_/.test(k) ? '同機轉重複' : (/^[A-Z0-9_]+$/.test(String(k || '')) ? '其他處方層級提示' : k)); }   // 第十輪 C-07：缺中文標籤之內部代碼不上畫面
   function findingLabel(f) { if (f.kind === 'DUP_SAME_INGREDIENT' && f.ingredient) return '同成分重複（' + (f.ingredients || [f.ingredient]).map(function (i) { return String(i).toLowerCase().replace(/_/g, ' '); }).join('、') + '）'; var t = String(f.text || '').replace(/^【[^】]*】/, '').split('：')[0]; return t && t.length <= 40 ? t : kindLabel(f.kind); }
   /** 7.0 N-141：同一事實才合併——鍵＝（事實族＋藥品集合）；同族之藥品集合互為子集者併為一卡（取聯集），不同族各自成卡。
    *  6.8–6.9 以「藥品集合」為鍵、標題取第一則、其餘以「｜同一組藥另符合：」附尾，致 tramadol 腎間隔違規藏於 SIADH 卡尾（23 處）。
@@ -9342,6 +9395,8 @@ var PSMDE_RX62 = (function () {
     var txt = String(li.text || ''), spec = String(li.ingredient_spec || ''), combo = /(\d+(?:\.\d+)?)\s*(gm|g|mg)\s*\/\s*(\d+(?:\.\d+)?)\s*(gm|g|mg)\b/i, single = /(\d+(?:\.\d+)?)\s*(gm|g|mg|mcg)\b/i, asm = [];
     var pend = basis && basis.status === 'PENDING_PHARMACIST_CONFIRM' ? '（計量基準待藥师確認）'.replace('师', '師') : '';
     var pmg = function (p) { var st = p.strength; if (st && isNum(st.value)) return st.value * (OC_UNIT[String(st.unit).toLowerCase()] || NaN); var cs = p.components || []; if (!cs.length) return NaN; return cs.reduce(function (t, c) { return t + c.value * (OC_UNIT[String(c.unit).toLowerCase()] || NaN); }, 0); };   // 品項無合計規格時以成分加總
+    if (li.conc_unresolved) return { mg: null, why: '醫囑行為濃度規格（mg/ml）且每次毫升數不明：不以濃度當每支含量（第十輪 G0-2）' };
+    if (li.dose_basis && isNum(li.strength_mg) && !/\d\s*(gm|g|mg)\s*\/\s*\d+(?:\.\d+)?\s*(gm|g|mg)\b/i.test(txt)) { if (li.dose_basis === 'FROM_PRODUCT_SPEC') asm.push('每支含量取自院內品項規格（醫令行未寫容量）'); return { mg: li.strength_mg, asm: asm }; }   // 濃度×容量已由醫令行解析換算
     var cmL = combo.exec(txt), cmS = cmL ? null : combo.exec(spec), smL = cmL ? null : single.exec(txt);
     var isCombo = !!(cmL || cmS);
     if (isCombo && !basis) return { mg: null, why: '複方：醫囑量與參考量之計量基準未定義' };
@@ -9388,12 +9443,23 @@ var PSMDE_RX62 = (function () {
     return out;
   }
   /** 第八輪 A-03b：18 歲以下 → 處方層級結果在引擎端清空（畫面、交接、匯出、指標同源），保留危急值與未比對高警訊；計數留存 population.suppressed */
+  /** 第十輪 G0-1：處方層級劑量上限規則所涵蓋之藥品（rx_rules 中具 drug_ids／drug_id 且有 max_* 數值、未停用之項目；父層 enabled:false 者不計） */
+  function doseCeilingIds(rules, single) {
+    var out = {}, KEY = single ? /^max_single/ : /^max_(daily|single|units|puffs)|^max_single_inj/;   // 第十輪 C-11：single＝只計單次上限（max_single*）
+    var walk = function (o, off) { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(function (x) { walk(x, off); }); return; }
+      var dis = off || o.enabled === false || o.mode === 'SHADOW';
+      var has = Object.keys(o).some(function (k) { return KEY.test(k) && isNum(o[k]); });
+      if (has && !dis) [].concat(o.drug_ids || [], o.drug_id ? [o.drug_id] : []).forEach(function (id) { if (typeof id === 'string') out[id] = true; });
+      Object.keys(o).forEach(function (k) { if (o[k] && typeof o[k] === 'object') walk(o[k], dis); }); };
+    walk(rules || {}, false); return Object.keys(out).sort();
+  }
   function review(rules, E, D, session, opts) {
     var res = reviewCore(rules, E, D, session, opts), ag0 = val(session.patient, 'AGE'), ag = (ag0 === null || ag0 === undefined || ag0 === '') ? NaN : Number(ag0);
     if (Number.isFinite(ag) && ag < 18) { var n = (res.findings || []).filter(function (f) { return f.level && f.level !== 'INFO'; }).length + ((res.monitoring && res.monitoring.items) || []).length;
       res.population = { status: 'PEDIATRIC_NOT_COVERED', age: ag, suppressed: n, text: '18 歲以下：成人處方層級規則不適用，已停用 ' + n + ' 項' };
       res.findings = []; res.cards = []; res.order_compare = []; res.pending_p0 = { items: [] }; res.pending_disabled = []; if (res.monitoring) { res.monitoring.items = []; res.monitoring.merged = []; } }
     else res.population = { status: Number.isFinite(ag) ? 'ADULT' : 'UNKNOWN', age: Number.isFinite(ag) ? ag : null, suppressed: 0 };
+    res.dose_ceiling_ids = doseCeilingIds(rules); res.single_ceiling_ids = doseCeilingIds(rules, true);
     return res;
   }
   function reviewCore(rules, E, D, session, opts) {
@@ -9412,7 +9478,7 @@ var PSMDE_RX62 = (function () {
     if (R20 && statIts.length) { if (R20.enabled) itsC = itsC.filter(function (it) { return statIts.indexOf(it) < 0; }); else pendOff(opts, 'STAT／ONCE 前置給藥 ' + statIts.length + ' 項目前仍計入重複、併用與 CNS 計數（' + names(statIts) + '）', statIts, '院內未啟用（待簽 ' + R20.signoff_id + '）', 'STAT_PREMED', 'P2', R20.signoff_id); }
     if (R38 && periIts.length) { if (R38.enabled) { itsC = itsC.filter(function (it) { return periIts.indexOf(it) < 0; }); extra74.push(mk(R38, 'P1', 'PERIOP_STANDING', periIts, '圍術期常規醫令（「浦」字頭；' + names(periIts) + '）：不計入慢性交互作用與 QT【待簽】', '請確認是否應保留於病房醫令', '主治醫師（臨床藥師提示）', TIMING.P1)); }
       else pendOff(opts, '圍術期常規醫令（「浦」字頭）' + periIts.length + ' 項目前仍計入慢性交互作用與 QT（' + names(periIts) + '）', periIts, '院內未啟用（待簽 ' + R38.signoff_id + '）', 'PERIOP_STANDING', 'P1', R38.signoff_id); }
-    var findings = [].concat(acetaminophenCumulative(rules, E, pc, its, opts), gmrBoardSync(rules, its, opts), bleedSignal(rules, pc, its), myelotoxic(rules, pc, its), akiNephro(rules, E, pc, its, opts), mechanismGroups(rules, D, itsC, opts), duplication(rules, itsC), ingredientDup(rules, itsC, opts), samePairs(rules, itsC), opioidAntagonist(rules, itsC, D), methotrexateFrequency(rules, its), highRiskPairs(rules, E, pc, itsC, D, opts), apixabanCriteria(rules, pc, its, opts), antithromboticCombo(rules, E, pc, itsC), renalDoseLimits(rules, E, pc, its, opts), ingredientTotals(rules, E, pc, its, opts), hepaticDoseNotes(rules, E, pc, its), nsaidCombo(rules, E, pc, itsC, opts), linkedLabs(rules, E, pc, its, D), vasopressor(rules, itsC), pdD2(rules, itsC, opts), acheiAnticholinergic(rules, itsC, opts), cnsActive(rules, itsC, opts), gmrRenalSync(rules, its, opts), suElderly(rules, E, pc, its), dementiaRx(rules, its), opioidMixed(rules, itsC), qtCombo(rules, pc, itsC, opts), hypnoticTiming(rules, its), steroidPjp(rules, pc, its), diseaseFlags(rules, pc, its, opts), maxDaily(rules, E, pc, its, opts), glycemic(rules, pc, its, opts), bliRenalCap(rules, E, pc, its, opts), hepaticDecompDrug(rules, E, pc, its, opts), dialysisAgents(rules, pc, its, opts), tmpSmxRenal(rules, E, pc, its, opts), chemoNoScr(rules, pc, its, opts), sedativeStack(rules, pc, itsC, opts), ketorolacElderly(rules, pc, its, opts), v73More(rules, E, pc, its, opts), v74More(rules, E, pc, its, opts), perDrugOverMax(rules, E, D, session, its, opts), metoclopramideDuration(rules, pc, its, opts), crushForm(rules, pc, its, opts), supIcuTransfer(rules, pc, its, opts), startF3(rules, pc, its, opts), fentanylPatchPrn(rules, pc, its, opts), doacCoagulopathy(rules, D, pc, its, opts), extra74);
+    var findings = [].concat(acetaminophenCumulative(rules, E, pc, its, opts), gmrBoardSync(rules, its, opts), bleedSignal(rules, pc, its), myelotoxic(rules, pc, its), akiNephro(rules, E, pc, its, opts), mechanismGroups(rules, D, itsC, opts), duplication(rules, itsC), ingredientDup(rules, itsC, opts), samePairs(rules, itsC), opioidAntagonist(rules, itsC, D), methotrexateFrequency(rules, its), highRiskPairs(rules, E, pc, itsC, D, opts), apixabanCriteria(rules, pc, its, opts), antithromboticCombo(rules, E, pc, itsC), renalDoseLimits(rules, E, pc, its, opts), ingredientTotals(rules, E, pc, its, opts), hepaticDoseNotes(rules, E, pc, its), nsaidCombo(rules, E, pc, itsC, opts), linkedLabs(rules, E, pc, its, D), vasopressor(rules, itsC), pdD2(rules, itsC, opts), acheiAnticholinergic(rules, itsC, opts), cnsActive(rules, itsC, opts), gmrRenalSync(rules, its, opts), suElderly(rules, E, pc, its), dementiaRx(rules, its), opioidMixed(rules, itsC), qtCombo(rules, pc, itsC, opts), hypnoticTiming(rules, its), steroidPjp(rules, pc, its), diseaseFlags(rules, pc, its, opts), maxDaily(rules, E, pc, its, opts), glycemic(rules, pc, its, opts), bliRenalCap(rules, E, pc, its, opts), hepaticDecompDrug(rules, E, pc, its, opts), dialysisAgents(rules, pc, its, opts), tmpSmxRenal(rules, E, pc, its, opts), chemoNoScr(rules, pc, its, opts), sedativeStack(rules, pc, itsC, opts), ketorolacElderly(rules, pc, its, opts), v73More(rules, E, pc, its, opts), v74More(rules, E, pc, its, opts), perDrugOverMax(rules, E, D, session, its, opts), metoclopramideDuration(rules, pc, its, opts), crushForm(rules, pc, its, opts), supIcuTransfer(rules, pc, its, opts), startF3(rules, pc, its, opts), fentanylPatchPrn(rules, pc, its, opts), doacCoagulopathy(rules, D, pc, its, opts), unitCountGuard(rules, its, opts), extra74);
     findings = findings.concat(calcUnsafe(rules, E, D, session, its, findings, opts));
     try { findings = findings.concat(rulesV99i(rules, E, pc, its, opts)); } catch (eV9) { /* 9.9i 規則失敗：不出卡（fail-closed 於上線包驗收） */ }
     try { findings = findings.concat(rulesV99kU(rules, E, pc, its, opts)); } catch (eVu) { /* 9.9k U 系列：失敗不出卡 */ }
@@ -9640,7 +9706,7 @@ var PSMDE_RX62 = (function () {
     (rows || []).forEach(function (r, i) { if (!r || r.status === 'MATCHED' || !String(r.line || '').trim()) return;
       var lb = LINE_LABEL[r.status] || ('未進入判定（' + r.status + '）');
       if (r.form_note || r.strength_note || r.route_note) lb = '未比對：' + (r.form_note || r.strength_note || r.route_note);   // B2 M5：劑型、含量、途徑不符之原因
-      if ((r.status === 'DUPLICATE' || r.status === 'SAME_DRUG_OTHER_LINE') && r.drug_id) { var j = -1; (rows || []).forEach(function (x, k) { if (j < 0 && k < i && x.drug_id === r.drug_id && x.status === 'MATCHED') j = k; }); if (j >= 0) lb += '（併入第 ' + (j + 1) + ' 行判定；原行「' + String(rows[j].line || '').replace(/\s+/g, ' ').trim().slice(0, 80) + '」；請核對給藥時間是否重疊）'; }
+      if ((r.status === 'DUPLICATE' || r.status === 'SAME_DRUG_OTHER_LINE') && r.drug_id) { var j = -1; (rows || []).forEach(function (x, k) { if (j < 0 && k < i && x.drug_id === r.drug_id && x.status === 'MATCHED') j = k; }); if (j >= 0) lb += '（併入第 ' + (j + 1) + ' 行判定；原行「' + String(rows[j].line || '').replace(/\s+/g, ' ').trim().slice(0, 80) + '」；請核對給藥時間是否重疊' + (r.status === 'DUPLICATE' ? '；確認前每日量以加總計' : '') + '）'; }
       out.push({ row: i + 1, line: String(r.line).replace(/\s+/g, ' ').trim().slice(0, 80), status: r.status, label: lb }); });
     return out;
   }
@@ -9649,6 +9715,22 @@ var PSMDE_RX62 = (function () {
     opt = opt || {}; var v = verdict(rx, boardRows, rows), age = (opt.age === null || opt.age === undefined || opt.age === '') ? NaN : Number(opt.age), B = boardRows || [];   // 第八輪：null 不得被轉為 0（否則年齡缺漏被當兒童）
     var pick = function (c) { return B.filter(function (b) { return stateClass(b) === c; }).map(function (b) { return { drug_id: b.drug_id, name: b.name || b.drug_id, state: b.state, label: b.label || b.state, codes: (b.required_codes || []).map(function (q) { return q.code || q; }) }; }); };
     var contra = pick('CONTRA'), incomplete = pick('INCOMPLETE'), manual = pick('MANUAL'), popRows = pick('POP'), unj = unjudgedLines(rows);
+    // 第十輪 G0-1（契約 E21-BLK-002）：逐藥劑量規則＝0 且無處方層級上限規則 → 未建劑量規則（劑量面向未核對）；不得給無疑義結論。已列禁忌／未完成／待人工者不重列
+    var CEIL = (rx && rx.dose_ceiling_ids) || [], listed = {}; contra.concat(incomplete, manual, popRows).forEach(function (x) { listed[x.drug_id] = true; });
+    var noRule = B.filter(function (b) { return b && b.drug_id && b.dose_rule_count === 0 && CEIL.indexOf(b.drug_id) < 0 && !listed[b.drug_id]; }).map(function (b) { return { drug_id: b.drug_id, name: b.name || b.drug_id }; });
+    // 第十輪 G1-1／G2-1 逐藥「已核對面向帳」：腎肝分段（看板狀態）、處方層級上限、醫囑量 vs 來源參考（含待簽影子比對）分列；各面向互不阻擋，只在結論層彙整
+    var OCA = (rx && rx.order_compare) || [], DINC = (rx && rx.daily_incomplete) || [], TIERED = { MANUAL_DOSE: 1, READY: 1, ROUTED_FORMULA: 1 }, noRuleId = {}; noRule.forEach(function (x) { noRuleId[x.drug_id] = true; });
+    var ocOf = function (id) { return OCA.filter(function (c) { return c && c.drug_id === id; })[0] || null; };
+    var SCEIL = (rx && rx.single_ceiling_ids) || [], stIds = {}; (rows || []).forEach(function (r) { if (r && r.drug_id && /^(STAT|ST|ONCE)$/i.test(String(r.freq || ''))) stIds[r.drug_id] = true; });   // 第十輪 C-11
+    var facets = B.filter(function (b) { return b && b.drug_id; }).map(function (b) { var o = ocOf(b.drug_id), ceil = CEIL.indexOf(b.drug_id) >= 0 ? (DINC.indexOf(b.drug_id) >= 0 ? 'INCOMPLETE' : 'CHECKED') : 'NONE';
+      var tier = stateClass(b), ocS = o ? o.relation + (o.shadow ? '_SHADOW' : (o.active ? '' : '_INACTIVE')) : 'NONE';
+      var ocDiff = !!(o && (o.relation === 'HIGHER' || o.relation === 'LOWER'));   // 第十輪：醫囑量與來源參考不同（含待簽影子比對）→ 劑量面向不算已核對（只阻擋無疑義，不顯示影子數值）
+      var checked = !ocDiff && (ceil === 'CHECKED' || (o && o.relation === 'MATCH') || (tier === 'REFERENCE' && !TIERED[b.state] && b.dose_rule_count > 0));   // 不需分段（NO_ADJUSTMENT 等）＝腎肝面向已判；分段參考劑量須與醫囑比對相符方算已核對
+      var sgl = stIds[b.drug_id] ? (SCEIL.indexOf(b.drug_id) >= 0 ? 'CHECKED' : 'NOT_COMPARED') : 'NONE';
+      return { single_dose: sgl, drug_id: b.drug_id, name: b.name || b.drug_id, renal_hepatic: { state: b.state, cls: tier, tiered_reference: !!TIERED[b.state] }, dose_ceiling: ceil, order_compare: ocS, order_compare_reason: o ? o.reason || null : null, dose_rule_count: b.dose_rule_count, dose_checked: !!checked }; });
+    var ocActMis = {}; if (!peds) OCA.forEach(function (c) { if (c && !c.shadow && c.active && (c.relation === 'HIGHER' || c.relation === 'LOWER')) ocActMis[c.drug_id] = true; });   // 已啟用之比對不同者已於結論卡另列
+    var unverified = peds ? [] : facets.filter(function (f) { return !listed[f.drug_id] && !noRuleId[f.drug_id] && f.renal_hepatic.cls === 'REFERENCE' && !f.dose_checked && !ocActMis[f.drug_id] && (f.renal_hepatic.tiered_reference || /^(HIGHER|LOWER)_(SHADOW|INACTIVE)$/.test(f.order_compare)); });
+    var stUnv = peds ? [] : facets.filter(function (f) { return f.single_dose === 'NOT_COMPARED' && !listed[f.drug_id]; });   // 第十輪 C-11：單次（ST／STAT）醫令無單次上限規則 → 單次劑量未比對
     var peds = (Number.isFinite(age) && age < 18) || popRows.length > 0;
     var ageUnknown = !Number.isFinite(age);
     var population = peds ? { status: 'PEDIATRIC_NOT_COVERED', age: Number.isFinite(age) ? age : null, text: '本工具只收成人劑量資料：18 歲以下病人全頁不適用，成人上限與監測規則已停用；請依兒科劑量來源個別評估。' } : { status: Number.isFinite(age) ? 'ADULT' : 'UNKNOWN', age: Number.isFinite(age) ? age : null };
@@ -9657,7 +9739,7 @@ var PSMDE_RX62 = (function () {
     var ocMisN = peds ? 0 : ((rx && rx.order_compare) || []).filter(function (c) { return c && c.active && (c.relation === 'HIGHER' || c.relation === 'LOWER'); }).length;   // B2 M3
     var pn = (v.blocked_by || []).length, incOnly = incomplete.filter(function (x) { return x.state !== 'INPUT_REQUIRED'; });
     var step2 = pn ? '待補 ' + pn + ' 題' : (incOnly.length ? '安全評估未完成 ' + incOnly.length + ' 藥' : '完成');
-    var parts = []; if (dv.p0) parts.push('P0 ' + dv.p0); if (dv.p1) parts.push('P1 ' + dv.p1); if (contra.length) parts.push('禁忌 ' + contra.length); if (incOnly.length) parts.push('安全評估未完成 ' + incOnly.length); if (manual.length) parts.push('待人工 ' + manual.length); if (unj.length) parts.push('未判定醫囑 ' + unj.length); if (ocMisN) parts.push('醫囑≠參考 ' + ocMisN); if (peds) parts.push('不適用：兒童');
+    var parts = []; if (dv.p0) parts.push('P0 ' + dv.p0); if (dv.p1) parts.push('P1 ' + dv.p1); if (contra.length) parts.push('禁忌 ' + contra.length); if (incOnly.length) parts.push('安全評估未完成 ' + incOnly.length); if (manual.length) parts.push('待人工 ' + manual.length); if (noRule.length && !(Number.isFinite(age) && age < 18)) parts.push('未建劑量規則 ' + noRule.length); if (unverified.length) parts.push('醫囑量未比對 ' + unverified.length); if (stUnv.length) parts.push('單次劑量未比對 ' + stUnv.length); if (unj.length) parts.push('未判定醫囑 ' + unj.length); if (ocMisN) parts.push('醫囑≠參考 ' + ocMisN); if (peds) parts.push('不適用：兒童');
     if (!peds && ageUnknown) parts.push('年齡未知');   // 第八輪 A-03：年齡缺漏不預設成人
     var step3 = parts.length ? parts.join('｜') : '無 P0／P1';
     var C = [];
@@ -9666,13 +9748,16 @@ var PSMDE_RX62 = (function () {
     if (contra.length) C.push('禁忌或不得給藥 ' + contra.length + ' 藥：' + contra.map(function (x) { return x.name + '（' + x.label + '）'; }).join('、') + '。停用、換藥由主治醫師決定。');
     if (incOnly.length) C.push('安全評估未完成 ' + incOnly.length + ' 藥：' + incOnly.map(function (x) { return x.name + (x.codes.length ? '（缺 ' + x.codes.join('、') + '）' : '（安全題答「未知」或未答）'); }).join('、') + '。');
     if (manual.length) C.push('待人工判讀 ' + manual.length + ' 藥：' + manual.map(function (x) { return x.name + '（' + x.label + '）'; }).join('、') + '。');
+    if (stUnv.length) C.push('單次劑量未比對 ' + stUnv.length + ' 藥：' + stUnv.map(function (x) { return x.name; }).join('、') + '（ST／STAT 單次醫令；本工具無此藥單次上限規則）。請依仿單核對單次劑量。');
+    if (unverified.length) C.push('醫囑量未與分段參考劑量比對 ' + unverified.length + ' 藥：' + unverified.map(function (x) { return x.name + '（' + (/^(HIGHER|LOWER)_/.test(x.order_compare) ? '醫囑量與來源參考比對規則待簽，未能確認' : (x.order_compare_reason || (x.order_compare === 'NONE' ? '比對規則未涵蓋' : '比對結果未定'))) + '）'; }).join('、') + '。請核對醫囑量與看板參考劑量。');
+    if (noRule.length && !peds) C.push('未建劑量規則 ' + noRule.length + ' 藥：' + noRule.map(function (x) { return x.name; }).join('、') + '。本工具未核對此藥之劑量（含每日上限）：請依仿單人工核對。');
     if (unj.length) C.push('未進入判定之醫囑 ' + unj.length + ' 行：' + unj.map(function (x) { return '第 ' + x.row + ' 行「' + x.line + '」' + x.label; }).join('；') + '。');
     // B1 T3-35：同一藥之處方層級卡與逐藥判定證據層級不同 → 明列（不改任一方等級；等級變更屬院內裁決 R7-13）
     var PEND_EV = { PENDING_EVIDENCE_DISPOSITION: 1, PENDING_LOCAL_POLICY: 1, NOT_COVERED: 1, SOURCE_AMBIGUITY: 1 }, evc = [];
     if (!peds) ((rx && rx.findings) || []).forEach(function (f) { if ((f.level !== 'P0' && f.level !== 'P1') || f.data_gap) return; (f.drugs || []).forEach(function (d) { var b = B.filter(function (x) { return x.drug_id === (d.id || d); })[0]; if (!b || !PEND_EV[b.state]) return;
       if (evc.some(function (e) { return e.drug_id === b.drug_id && e.kind === f.kind; })) return;
       evc.push({ drug_id: b.drug_id, name: b.name || b.drug_id, kind: f.kind, rx_level: f.level, rx_evidence: f.source_pending || f.signoff === 'PENDING' ? '來源原文未核對、待簽' : (f.signoff || '已核定'), drug_state: b.state, drug_label: b.label || b.state }); }); });
-    evc.forEach(function (e) { C.push(e.name + '：處方層級 ' + e.rx_level + '（' + e.kind + '；' + e.rx_evidence + '）與逐藥判定（' + e.drug_label + '）證據層級不同；兩者皆待院內核定，請先依處方層級提示核對劑量。'); });
+    evc.forEach(function (e) { C.push(e.name + '：處方層級 ' + e.rx_level + '（' + findingLabel({ kind: e.kind }) + '；' + e.rx_evidence + '）與逐藥判定（' + e.drug_label + '）證據層級不同；兩者皆待院內核定，請先依處方層級提示核對劑量。'); });
     // B2 M3：醫囑每日量 vs 來源參考（參考比對，非劑量建議）
     var OCR = { LABEL_TW: '台灣仿單', LABEL_US: '美國仿單', LABEL_EU: '歐盟仿單', LABEL_UK: '英國仿單', LABEL_JP: '日本仿單', LABEL_OTHER: '其他國家或地區仿單', GUIDELINE: '指引', CONSENSUS: '共識', INSTITUTIONAL: '院內', PK_STUDY: 'PK 研究', EXPERT: '專家意見' };
     var fmtG = function (mg) { return mg >= 1000 ? (Math.round(mg / 10) / 100) + ' g' : (Math.round(mg * 100) / 100) + ' mg'; };
@@ -9680,12 +9765,15 @@ var PSMDE_RX62 = (function () {
     var ocAct = ocMis.length && ocMis.every(function (c) { return c.active; });
     if (ocMis.length) C.push('醫囑每日量與來源參考不同 ' + ocMis.length + ' 藥（' + (ocAct ? '參考比對，非劑量建議；請藥師核對' : '院內未啟用之參考比對，待簽 ' + (ocMis[0].signoff_id || 'B2-M3') + '；供藥師參考，非劑量建議，不列入徽章') + '）：' + ocMis.map(function (c) { var r = c.ref || {}, rg = r.max_only ? '上限 ' + fmtG(r.hi) : (r.lo === r.hi ? fmtG(r.lo) : fmtG(r.lo) + '–' + fmtG(r.hi)); return c.name + ' 醫囑 ' + fmtG(c.order_daily_mg) + '/日' + (c.relation === 'HIGHER' ? '高於' : '低於') + (OCR[r.role] || r.role || '來源') + ' ' + rg + '/日（分段 ' + (r.label || '') + '：' + r.text + '）' + (c.assumptions.length ? '〔' + c.assumptions.join('；') + '〕' : ''); }).join('；') + '。');
     if (ocNA.length) C.push('醫囑量與參考無法比較 ' + ocNA.length + ' 藥：' + ocNA.map(function (c) { return c.name + '（' + (c.reason || '原因未載') + '）'; }).join('、') + '。');
-    var reassure = !(!peds && ageUnknown) && !!dv.reassure && !contra.length && !incOnly.length && !manual.length && !unj.length && !peds;
+    var reassure = !(!peds && ageUnknown) && !!dv.reassure && !contra.length && !incOnly.length && !manual.length && !unj.length && !noRule.length && !unverified.length && !stUnv.length && facets.length > 0 && !peds;   // 第十輪：無任何比對藥品（空藥單）不給無疑義結論
+    // 第十輪 G0-1／G1-1：單一真實來源——畫面 v.reassure（結論卡無疑義句、跨藥安全列）與 ui.reassure 必須一致；未建劑量規則、醫囑量未比對、空藥單一併寫入 not_reassured_by
+    if (!reassure && dv.reassure) { var nrb = (dv.not_reassured_by || []).slice(); if (noRule.length) nrb.push('no_dose_rule'); if (unverified.length) nrb.push('dose_unverified'); if (stUnv.length) nrb.push('single_dose_unverified'); if (!facets.length) nrb.push('no_matched_drug'); dv.not_reassured_by = nrb; }
+    dv.reassure = reassure;
     if (reassure) C.push('已完成比對與必要資料；本次核對未列 P0／P1（工具只提示，不取代臨床判斷）。');
-    return { schema: 'psmde-judgment/1.0', verdict: dv, verdict_raw: v, population: population, contra: contra, incomplete: incomplete, manual: manual, unjudged: unj, evidence_conflicts: evc, order_compare: oc,
+    return { schema: 'psmde-judgment/1.0', verdict: dv, verdict_raw: v, population: population, contra: contra, incomplete: incomplete, manual: manual, unjudged: unj, evidence_conflicts: evc, order_compare: oc, no_dose_rule: peds ? [] : noRule, dose_unverified: unverified, single_dose_unverified: stUnv, facets: facets,
       ui: { step2: step2, step2_s: step2 === '完成' ? 'done' : 'doing', step3: step3, step3_s: (dv.p0 || contra.length) ? 'p0' : 'doing', conclusion: C.join('\n'), conclusion_lines: C, listed_lines: unj.map(function (x) { return '第 ' + x.row + ' 行「' + x.line + '」' + x.label; }), population: population, adult_rx_items: peds ? 0 : (dv.p0 || 0) + (dv.p1 || 0), reassure: reassure } };
   }
-  return { VERSION: VERSION, review: review, verdict: verdict, patientJudgment: patientJudgment, stateClass: stateClass, unjudgedLines: unjudgedLines, criticalLabs: criticalLabs, monitoringGaps: monitoringGaps, careContext: careContext, highAlertUnmatched: highAlertUnmatched, _test: { refDailyRange: refDailyRange, ocDose: ocDose, problemKey: problemKey, uniqByProblem: uniqByProblem, tierDaily: tierDaily, applySeverityTable: applySeverityTable, fmtNumText: fmtNumText }, _internal: { v74More: v74More, lineItems: lineItems, items: items, apapPerUnit: apapPerUnit, akiState: akiState, duplication: duplication, mechanismGroups: mechanismGroups, nsaidCombo: nsaidCombo, linkedLabs: linkedLabs, myelotoxic: myelotoxic, vasopressor: vasopressor, gmrRenalSync: gmrRenalSync, pdD2: pdD2, cnsActive: cnsActive, maxDaily: maxDaily, glycemic: glycemic, bleedSignal: bleedSignal, ingredientDup: ingredientDup, sameFactCards: sameFactCards, factFamily: factFamily, antithromboticCombo: antithromboticCombo, renalDoseLimits: renalDoseLimits, ingredientTotals: ingredientTotals, ingPerUnit: ingPerUnit, hepaticDoseNotes: hepaticDoseNotes, highRiskPairs: highRiskPairs, opioidAntagonist: opioidAntagonist, methotrexateFrequency: methotrexateFrequency, apixabanCriteria: apixabanCriteria, hypnoticTiming: hypnoticTiming, metoclopramideDuration: metoclopramideDuration, crushForm: crushForm, supIcuTransfer: supIcuTransfer } };
+  return { VERSION: VERSION, review: review, verdict: verdict, patientJudgment: patientJudgment, stateClass: stateClass, unjudgedLines: unjudgedLines, criticalLabs: criticalLabs, monitoringGaps: monitoringGaps, careContext: careContext, highAlertUnmatched: highAlertUnmatched, _test: { doseCeilingIds: doseCeilingIds, refDailyRange: refDailyRange, ocDose: ocDose, problemKey: problemKey, uniqByProblem: uniqByProblem, tierDaily: tierDaily, applySeverityTable: applySeverityTable, fmtNumText: fmtNumText }, _internal: { v74More: v74More, lineItems: lineItems, items: items, apapPerUnit: apapPerUnit, akiState: akiState, duplication: duplication, mechanismGroups: mechanismGroups, nsaidCombo: nsaidCombo, linkedLabs: linkedLabs, myelotoxic: myelotoxic, vasopressor: vasopressor, gmrRenalSync: gmrRenalSync, pdD2: pdD2, cnsActive: cnsActive, maxDaily: maxDaily, glycemic: glycemic, bleedSignal: bleedSignal, ingredientDup: ingredientDup, sameFactCards: sameFactCards, factFamily: factFamily, antithromboticCombo: antithromboticCombo, renalDoseLimits: renalDoseLimits, ingredientTotals: ingredientTotals, ingPerUnit: ingPerUnit, hepaticDoseNotes: hepaticDoseNotes, highRiskPairs: highRiskPairs, opioidAntagonist: opioidAntagonist, methotrexateFrequency: methotrexateFrequency, apixabanCriteria: apixabanCriteria, hypnoticTiming: hypnoticTiming, metoclopramideDuration: metoclopramideDuration, crushForm: crushForm, supIcuTransfer: supIcuTransfer } };
 })();
 if (typeof module === 'object' && module.exports) module.exports = PSMDE_RX62;
 </script>
@@ -10268,7 +10356,7 @@ if (typeof module === 'object' && module.exports) module.exports = PSMDE_RX62;
   window.PSMDE_WB = {
     init: function (api) {
       try { shell(api); } catch (e) { /* 頁首收斂失敗：維持原頁首 */ }
-      if (!isWb(api)) return null;
+      if (!isWb(api)) { var cn_ = D.getElementById('classicNotice'); if (cn_) cn_.hidden = false; return null; }   // 第十輪 U-05：舊版凍結公告只在舊版顯示
       return workbench(api);
     },
     drawer: { open: drawerOpen, close: drawerClose }
@@ -11551,7 +11639,7 @@ if (typeof module === 'object' && module.exports) module.exports = PSMDE_RX62;
     // 9.9 T-22：病人列晶片 >8 顆時，常駐核心欄位（年齡、性別、體重、身高、SCr、eGFR、透析、腎功能可靠度）與衝突值，其餘收入「其他 N 項」（仍可點選修改）
     var CORE = ['AGE', 'SEX', 'WEIGHT', 'HEIGHT', 'SCR', 'LAB_EGFR', 'RRT', 'RENAL_RELIABILITY'], many = codes.length > 8, rest = [];
     var chip = function (code, host) { var o = pc.truth[code], li = el('li');
-      var lb_ = LABEL[code] || LABEL_V99N[code] || code, b = el('button', 'chip' + (o.conflict_with ? ' h' : ''), lb_ + '：' + truthText(code, o), { type: 'button', 'aria-label': '修改' + lb_ });
+      var lb_ = LABEL[code] || LABEL_V99N[code] || ({ MED_LIST_HIGH_ALERT: '用藥清單之高警訊藥品' })[code] || (/^[A-Z0-9_]+$/.test(code) ? '其他資料項目' : code), tx_ = lb_ + '：' + truthText(code, o), b = el('button', 'chip' + (o.conflict_with ? ' h' : ''), tx_, { type: 'button', 'aria-label': tx_ + '（點選修改）' });   // 第十輪 C-07：內部代碼不上畫面；可及名稱以可見文字開頭（WCAG 2.5.3）
       b.addEventListener('click', function () { UI.editing[code] = true; lastKey = ''; renderAll(); var f = document.querySelector('[id^="f-' + code + '"], input[name="' + code + '"]'); if (f) f.focus(); });
       li.appendChild(b); host.appendChild(li); };
     codes.forEach(function (code) { if (!many || CORE.indexOf(code) >= 0 || pc.truth[code].conflict_with) chip(code, ul); else rest.push(code); });
@@ -12704,9 +12792,10 @@ if (typeof module === 'object' && module.exports) module.exports = PSMDE_RX62;
     } else {
     if (v.top_p0.length) { var ol = el('ol', '', null, { 'aria-label': '前 3 件 P0' }); v.top_p0.forEach(function (f) { var li = el('li', ''); li.appendChild(el('p', '', clin(f.text))); if (f.action) li.appendChild(el('p', 'why act-line', actLine(f.action, f.owner, f.timing))); ol.appendChild(li); }); box.appendChild(ol); }
     if (!v.top_p0.length && (v.top_p1 || []).length) { var ol1 = el('ol', 'v-p1list', null, { 'aria-label': '72 小時內前 3 件' }); v.top_p1.forEach(function (f) { var li = el('li', ''); li.appendChild(el('p', '', clin(f.text))); if (f.action) li.appendChild(el('p', 'why act-line', actLine(f.action, f.owner, f.timing))); ol1.appendChild(li); }); box.appendChild(el('p', 'sub-h', '72 小時內（P1）前 ' + v.top_p1.length + ' 件')); box.appendChild(ol1); } }   // 9.9i W-01：未啟用排序時沿用   // 7.7 F-3：無 P0 時列前 3 件 P1
-    if (!v.complete) { var nAll = Object.keys(PC().meds).length, nBlk = v.blocked_drugs || 0; box.appendChild(el('p', 'why v-progress', '已完成 ' + Math.max(0, nAll - nBlk) + '／' + nAll + ' 種藥的判讀' + (v.blocked_by.length ? '，還有 ' + v.blocked_by.length + ' 題待答' : '') + (v.unmatched ? '；藥單 ' + v.unmatched + ' 行未比對' : '') + '。')); }   // 9.9i T-10：「未列出不代表沒有問題」移至頁底一次
+    if (!v.complete && !Object.keys(PC().meds).length && (LASTROWS || []).some(function (r) { return r && String(r.line || '').trim(); })) box.appendChild(el('p', 'why v-progress', '本次醫囑皆未建判定規則或未比對：請依仿單人工核對（見下方「未進入判定之醫囑」）。', { 'data-v': 'no_evaluable' }));   // 第十輪 C-08：分母 0 不顯示「已完成 0／0」
+    else if (!v.complete) { var nAll = Object.keys(PC().meds).length, nBlk = v.blocked_drugs || 0; box.appendChild(el('p', 'why v-progress', '已完成 ' + Math.max(0, nAll - nBlk) + '／' + nAll + ' 種藥的判讀' + (v.blocked_by.length ? '，還有 ' + v.blocked_by.length + ' 題待答' : '') + (v.unmatched ? '；藥單 ' + v.unmatched + ' 行未比對' : '') + '。')); }   // 9.9i T-10：「未列出不代表沒有問題」移至頁底一次
     else if (v.reassure) box.appendChild(el('p', 'why', '已完成比對與必要資料；本次核對未列 P0／P1（工具只提示，不取代臨床判斷）。'));
-    else if (!v.p0 && !v.p1) { var NRL = { not_reviewed: '處方層級核對未執行', pending_p0: '院內未啟用之 P0 級規則已觸發', critical: '危急檢驗值', must_test: '本日先驗檢驗', data_gap: '資料缺口', daily_incomplete: '每日劑量未能計算（頻次或含量未判讀）', registered: '已登錄但未建判定規則之藥', unmatched: '藥單未比對行', contra: '禁忌或不得給藥', safety_incomplete: '安全評估未完成', manual: '待人工判讀', population: '18 歲以下不適用', unjudged: '未進入判定之醫囑（重複或已登錄）', order_mismatch: '醫囑每日量與來源參考不同', order_compare_pending: '醫囑量與來源參考不同（院內未啟用之比對）', blocked: '判定缺題' };   // 8.0 U-13：不呈現為無問題
+    else if (!v.p0 && !v.p1) { var NRL = { single_dose_unverified: '單次（ST／STAT）劑量未比對', no_dose_rule: '未建劑量規則之藥（請依仿單人工核對）', dose_unverified: '醫囑量未與分段參考劑量比對', no_matched_drug: '無已比對之藥品', not_reviewed: '處方層級核對未執行', pending_p0: '院內未啟用之 P0 級規則已觸發', critical: '危急檢驗值', must_test: '本日先驗檢驗', data_gap: '資料缺口', daily_incomplete: '每日劑量未能計算（頻次或含量未判讀）', registered: '已登錄但未建判定規則之藥', unmatched: '藥單未比對行', contra: '禁忌或不得給藥', safety_incomplete: '安全評估未完成', manual: '待人工判讀', population: '18 歲以下不適用', unjudged: '未進入判定之醫囑（重複或已登錄）', order_mismatch: '醫囑每日量與來源參考不同', order_compare_pending: '醫囑量與來源參考不同（院內未啟用之比對）', blocked: '判定缺題' };   // 8.0 U-13：不呈現為無問題
       box.appendChild(el('p', 'why v-notreassured', '本次未列 P0／P1，但尚有未排除事項：' + (v.not_reassured_by || []).map(function (k) { return NRL[k] || k; }).join('、') + '。未列出之項目不代表沒有問題。', { 'data-v': 'not_reassured' })); }
     try { reviewExtras(box, v, rxB); } catch (e) { audit(function (A) { return A.clientError('error', 'UI', e); }); }   // 9.9j W-15／W-24／W-52
     try { stepView(ACTIVE_TAB); } catch (e) { /* 9.9j W-38 */ }
